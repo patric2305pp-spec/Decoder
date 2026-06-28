@@ -1,0 +1,1630 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Schlüsselkarten</title>
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#121212">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Schlüsselkarten">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
+
+<style>
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #121212;
+    color: #eee;
+    font-family: -apple-system, Roboto, Arial, sans-serif;
+    height: 100%;
+    overscroll-behavior: none;
+  }
+  .page {
+    display: none;
+    padding: 16px;
+    max-width: 700px;
+    margin: 0 auto;
+    min-height: 100vh;
+  }
+  .page.active {
+    display: block;
+  }
+  h1 {
+    text-align: center;
+    font-size: 28px;
+    margin: 20px 0 30px 0;
+  }
+  h2 {
+    text-align: center;
+    font-size: 22px;
+    margin: 10px 0 20px 0;
+  }
+  .big-btn {
+    display: block;
+    width: 100%;
+    padding: 22px;
+    margin: 12px 0;
+    font-size: 20px;
+    font-weight: bold;
+    color: #fff;
+    background: #2e7d32;
+    border: none;
+    border-radius: 14px;
+    cursor: pointer;
+    touch-action: manipulation;
+    text-align: center;
+    box-sizing: border-box;
+  }
+  .big-btn:active {
+    background: #1b5e20;
+  }
+  .secondary-btn {
+    background: #333;
+  }
+  .secondary-btn:active {
+    background: #1a1a1a;
+  }
+  .danger-btn {
+    background: #b71c1c;
+  }
+  .danger-btn:active {
+    background: #7f0000;
+  }
+  label {
+    display: block;
+    margin: 14px 0 6px 0;
+    font-size: 16px;
+    color: #bbb;
+  }
+  input[type="text"],
+  input[type="number"],
+  input[type="search"] {
+    width: 100%;
+    padding: 16px;
+    font-size: 18px;
+    border-radius: 10px;
+    border: 2px solid #444;
+    background: #1e1e1e;
+    color: #fff;
+  }
+  input:focus {
+    outline: none;
+    border-color: #4caf50;
+  }
+  .radio-group {
+    display: flex;
+    gap: 12px;
+    margin-top: 6px;
+  }
+  .radio-option {
+    flex: 1;
+    background: #1e1e1e;
+    border: 2px solid #444;
+    border-radius: 10px;
+    padding: 14px;
+    text-align: center;
+    font-size: 17px;
+  }
+  .radio-option input {
+    margin-right: 8px;
+    transform: scale(1.4);
+  }
+  .radio-option.selected {
+    border-color: #4caf50;
+    background: #1b3320;
+  }
+  .card-list {
+    margin-top: 16px;
+  }
+  .card-item {
+    background: #1e1e1e;
+    border: 2px solid #333;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 10px;
+  }
+  .card-item .name {
+    font-size: 19px;
+    font-weight: bold;
+  }
+  .card-item .karte {
+    font-size: 15px;
+    color: #aaa;
+    margin-top: 4px;
+    margin-bottom: 12px;
+  }
+  .card-item .card-actions {
+    display: flex;
+    gap: 10px;
+  }
+  .card-item .card-actions button {
+    flex: 1;
+    padding: 14px 8px;
+    font-size: 16px;
+    font-weight: bold;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    touch-action: manipulation;
+    color: #fff;
+  }
+  .btn-load { background: #2e7d32; }
+  .btn-load:active { background: #1b5e20; }
+  .btn-edit { background: #1565c0; }
+  .btn-edit:active { background: #0d47a1; }
+  .btn-delete { background: #b71c1c; }
+  .btn-delete:active { background: #7f0000; }
+
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #2e7d32;
+    color: #fff;
+    padding: 14px 24px;
+    border-radius: 10px;
+    font-size: 16px;
+    z-index: 999;
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+    text-align: center;
+    max-width: 90%;
+  }
+  .toast.show {
+    opacity: 1;
+  }
+  .topbar {
+    display: flex;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .back-btn {
+    background: #333;
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 12px 18px;
+    font-size: 18px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .back-btn:active {
+    background: #1a1a1a;
+  }
+  .topbar h2 {
+    flex: 1;
+    margin: 0;
+  }
+  .canvas-wrap {
+    position: relative;
+    margin: 0 auto 0 auto;
+    overflow: hidden;
+    background: #000;
+    border: 2px solid #444;
+    border-radius: 8px;
+    touch-action: none;
+    /* Immer oben, maximal 40vh hoch */
+    max-height: 40vh;
+  }
+  .canvas-wrap canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .canvas-wrap img.key-img {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    max-width: none;
+    transform-origin: center center;
+    opacity: 0.75;
+    pointer-events: none;
+  }
+  /* Dekodier-Cursor: kleines Fadenkreuz auf dem Canvas */
+  .decode-cursor {
+    display: none;
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    margin-left: -11px;
+    margin-top: -11px;
+    border-radius: 50%;
+    border: 3px solid #ffd600;
+    box-shadow: 0 0 0 1px #000, 0 0 6px rgba(255,214,0,0.8);
+    pointer-events: none;
+    z-index: 10;
+  }
+  .decode-cursor::before {
+    content: '';
+    position: absolute;
+    left: 50%; top: -8px;
+    width: 2px; height: 6px;
+    background: #ffd600;
+    transform: translateX(-50%);
+  }
+  .decode-cursor::after {
+    content: '';
+    position: absolute;
+    left: 50%; bottom: -8px;
+    width: 2px; height: 6px;
+    background: #ffd600;
+    transform: translateX(-50%);
+  }
+  .decode-cursor.active { display: block; }
+  .slider-group {
+    margin-top: 14px;
+  }
+  .slider-group label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  input[type="range"] {
+    width: 100%;
+    height: 36px;
+  }
+  .empty-msg {
+    text-align: center;
+    color: #777;
+    margin-top: 30px;
+    font-size: 16px;
+  }
+  .info-box {
+    background: #1e1e1e;
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-top: 14px;
+    font-size: 15px;
+    color: #ccc;
+    line-height: 1.5;
+  }
+  /* Datei-Eingabe als großer Button (label-basiert, zuverlässig auf Mobile) */
+  .file-label {
+    display: block;
+    width: 100%;
+    padding: 22px;
+    margin: 12px 0;
+    font-size: 20px;
+    font-weight: bold;
+    color: #fff;
+    background: #333;
+    border: none;
+    border-radius: 14px;
+    text-align: center;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .file-label:active {
+    background: #1a1a1a;
+  }
+  .visually-hidden-file {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0,0,0,0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* Eigenes Bestätigungs-Dialogfenster */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.show {
+    display: flex;
+  }
+  .modal-box {
+    background: #1e1e1e;
+    border: 2px solid #444;
+    border-radius: 14px;
+    padding: 24px;
+    width: 85%;
+    max-width: 400px;
+    text-align: center;
+  }
+  .modal-box p {
+    font-size: 17px;
+    margin: 0 0 20px 0;
+    line-height: 1.4;
+  }
+  .modal-actions {
+    display: flex;
+    gap: 12px;
+  }
+  .modal-actions button {
+    flex: 1;
+    padding: 16px;
+    font-size: 17px;
+    font-weight: bold;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    touch-action: manipulation;
+    color: #fff;
+  }
+  .modal-cancel { background: #444; }
+  .modal-cancel:active { background: #2a2a2a; }
+  .modal-confirm { background: #b71c1c; }
+  .modal-confirm:active { background: #7f0000; }
+
+  /* ---- Ablesehilfe und Ergebnisanzeige ---- */
+  .result-panel {
+    background: #1a1a1a;
+    border: 2px solid #333;
+    border-radius: 14px;
+    padding: 16px;
+    margin-top: 14px;
+  }
+  .result-panel h3 {
+    margin: 0 0 12px 0;
+    font-size: 16px;
+    color: #aaa;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  /* ---- Dekodier-Layout: flex, kein Scrollen ---- */
+  .decode-layout {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 62px);
+    overflow: hidden;
+  }
+  /* Canvas nimmt verfügbaren Platz ---- */
+  .canvas-wrap {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
+    background: #000;
+    border: 2px solid #444;
+    border-radius: 8px;
+    touch-action: none;
+    margin-bottom: 6px;
+  }
+  .canvas-wrap canvas { display: block; width: 100%; height: 100%; }
+  .canvas-wrap img.key-img {
+    position: absolute; top: 50%; left: 50%;
+    max-width: none; transform-origin: center center;
+    opacity: 0.75; pointer-events: none;
+  }
+  /* Cursor-Punkt */
+  .decode-cursor { display: none; } /* nicht mehr verwendet */
+
+  /* Unteres Panel */
+  .bottom-panel { flex: 0 0 auto; }
+  .file-label-compact {
+    display: block; width: 100%; padding: 13px;
+    font-size: 17px; font-weight: bold; color: #fff;
+    background: #333; border-radius: 10px;
+    text-align: center; cursor: pointer; touch-action: manipulation;
+    margin-bottom: 5px;
+  }
+  .file-label-compact:active { background: #1a1a1a; }
+
+  /* Bildverbesserung: eine Zeile */
+  .improve-row {
+    display: flex; align-items: center; gap: 6px;
+    background: #1a1a1a; border-radius: 10px;
+    padding: 7px 10px; margin-bottom: 5px;
+  }
+  .improve-slider { flex: 1; height: 26px; }
+  .improve-lbl { font-size: 15px; color: #aaa; flex-shrink: 0; }
+  .inv-toggle {
+    display: flex; align-items: center; gap: 3px;
+    font-size: 12px; color: #aaa; cursor: pointer; flex-shrink: 0;
+  }
+  .inv-toggle input { width: 15px; height: 15px; }
+  .mini-btn {
+    padding: 5px 11px; background: #b71c1c;
+    border: none; border-radius: 8px; color: #fff;
+    font-size: 15px; cursor: pointer; touch-action: manipulation; flex-shrink: 0;
+  }
+  .mini-btn:active { background: #7f0000; }
+  /* Zusatz-Regler Zeilen */
+  .adjust-row {
+    display: flex; align-items: center; gap: 6px;
+    background: #161616; border-radius: 8px;
+    padding: 5px 10px; margin-top: 4px;
+  }
+  .adjust-lbl { font-size: 16px; color: #888; flex-shrink: 0; width: 20px; text-align: center; }
+  .adjust-val { font-size: 12px; color: #aaa; flex-shrink: 0; width: 44px; text-align: right; font-family: monospace; }
+  .mini-btn-sm {
+    padding: 4px 9px; background: #2a2a2a;
+    border: 1px solid #444; border-radius: 6px; color: #aaa;
+    font-size: 13px; cursor: pointer; touch-action: manipulation; flex-shrink: 0;
+  }
+  .mini-btn-sm:active { background: #444; color: #fff; }
+
+  /* Dekodier-Panel kompakt */
+  .decode-panel {
+    background: #1a1a1a; border-radius: 10px; padding: 8px 10px;
+  }
+  .code-row {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 6px;
+  }
+  .code-label { font-size: 13px; color: #888; flex-shrink: 0; }
+  .code-display {
+    font-size: 26px; font-weight: bold;
+    font-family: 'Courier New', monospace;
+    letter-spacing: 5px; color: #00e676;
+  }
+  .code-display.empty { color: #444; font-size: 16px; letter-spacing: 0; }
+
+  .decode-controls {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 7px;
+  }
+  .ctrl-group { display: flex; flex-direction: column; align-items: center; gap: 3px; flex-shrink: 0; }
+  .ctrl-title { font-size: 10px; color: #666; text-transform: uppercase; }
+  .ctrl-btns { display: flex; gap: 4px; }
+  .ctrl-btn {
+    width: 50px; height: 50px; font-size: 20px;
+    background: #2a2a2a; border: 2px solid #444;
+    border-radius: 10px; color: #fff;
+    cursor: pointer; touch-action: manipulation; user-select: none;
+  }
+  .ctrl-btn:active { background: #444; }
+  .ctrl-info { flex: 1; text-align: center; font-size: 12px; color: #aaa; font-family: monospace; line-height: 1.4; }
+
+  /* Positions-Zellen kompakt */
+  .positions-grid { display: flex; gap: 5px; flex-wrap: wrap; }
+  .pos-cell {
+    flex: 1; min-width: 36px;
+    background: #111; border: 2px solid #333;
+    border-radius: 8px; padding: 4px 2px;
+    text-align: center; cursor: pointer; touch-action: manipulation;
+  }
+  .pos-cell:active { background: #222; }
+  .pos-cell.active-pos { border-color: #ffd600; background: #2a2500; }
+  .pos-cell .pos-num { font-size: 10px; color: #555; margin-bottom: 1px; }
+  .pos-cell .pos-code { font-size: 18px; font-weight: bold; color: #00e676; min-height: 22px; line-height: 22px; }
+  .pos-cell .pos-code.unset { color: #333; }
+</style>
+</head>
+<body>
+
+<!-- SEITE 1: STARTSEITE -->
+<div class="page active" id="page1">
+  <h1>Schlüsselkarten</h1>
+  <button class="big-btn" onclick="goTo('page2')">Karte laden</button>
+  <button class="big-btn secondary-btn" onclick="openAddForm()">Karte hinzufügen</button>
+</div>
+
+<!-- SEITE 2: KARTE LADEN -->
+<div class="page" id="page2">
+  <div class="topbar">
+    <button class="back-btn" onclick="goTo('page1')">&#8592;</button>
+    <h2>Karte laden</h2>
+  </div>
+  <label for="searchName">Name</label>
+  <input type="search" id="searchName" placeholder="Name suchen" oninput="renderCardList()">
+  <label for="searchKarte">Karte</label>
+  <input type="search" id="searchKarte" placeholder="Kartennummer suchen" oninput="renderCardList()">
+  <div class="card-list" id="cardList"></div>
+
+  <button class="big-btn secondary-btn" style="margin-top:24px;" onclick="exportCards()">Karten exportieren</button>
+
+  <label class="file-label" for="importFileInput" id="importBtnLabel">Karten importieren</label>
+  <input type="file" id="importFileInput" class="visually-hidden-file" accept="application/json,.json" onchange="onImportFileSelected(event)">
+</div>
+
+<!-- SEITE 3: KARTE HINZUFÜGEN / BEARBEITEN -->
+<div class="page" id="page3">
+  <div class="topbar">
+    <button class="back-btn" onclick="goTo('page1')">&#8592;</button>
+    <h2 id="addPageTitle">Karte hinzufügen</h2>
+  </div>
+
+  <label for="inName">Name</label>
+  <input type="text" id="inName" placeholder="z.B. Müller">
+
+  <label for="inKarte">Karte</label>
+  <input type="text" id="inKarte" placeholder="z.B. K-1023">
+
+  <label for="inLaenge">Klingenlänge</label>
+  <input type="number" id="inLaenge" placeholder="z.B. 2250">
+
+  <label for="inBreite">Klingenbreite</label>
+  <input type="number" id="inBreite" placeholder="z.B. 800">
+
+  <label for="inAbstaende">Abstände (z.B. 302;400;400;400)</label>
+  <input type="text" id="inAbstaende" placeholder="302;400;400;400">
+
+  <label for="inTiefen">Tiefen (z.B. 128;176;228;278)</label>
+  <input type="text" id="inTiefen" placeholder="128;176;228;278">
+
+  <label for="inCodes">Tiefencodes (z.B. 1;2;3;4)</label>
+  <input type="text" id="inCodes" placeholder="1;2;3;4">
+
+  <button class="big-btn" id="saveBtn" onclick="saveCard()" style="margin-top:24px;">Speichern</button>
+</div>
+
+<!-- SEITE 4: DEKODIEREN -->
+<div class="page" id="page4">
+  <div class="topbar">
+    <button class="back-btn" onclick="goTo('page2')">&#8592;</button>
+    <h2 id="decodeTitle">Dekodieren</h2>
+    <button class="back-btn" onclick="editFromDecode()" style="font-size:14px;padding:10px 12px;">✏️</button>
+    <button class="back-btn danger-btn" onclick="deleteCurrentCard()" style="font-size:14px;padding:10px 12px;background:#b71c1c;margin-left:6px;">🗑</button>
+  </div>
+
+  <div id="decodeEmpty" class="empty-msg">Keine Karte geladen.</div>
+
+  <div id="decodeContent" style="display:none;" class="decode-layout">
+
+    <!-- Canvas: Bild + Maske -->
+    <div class="canvas-wrap" id="canvasWrap">
+      <canvas id="maskCanvas"></canvas>
+      <img id="keyImg" class="key-img" style="display:none;">
+      <div class="decode-cursor" id="decodeCursor"></div>
+    </div>
+
+    <!-- Kompaktes Bedienfeld -->
+    <div class="bottom-panel">
+
+      <!-- Bild laden -->
+      <label class="file-label-compact" for="imgFileInput" id="loadImgBtn">📷 Bild laden</label>
+      <input type="file" id="imgFileInput" class="visually-hidden-file" accept="image/*" onchange="onImageSelected(event)">
+
+      <!-- Bildverbesserung + Bild zurücksetzen (kompakt) -->
+      <div id="imgControls" style="display:none;">
+        <div class="improve-row">
+          <span class="improve-lbl">☀️</span>
+          <input type="range" id="brightnessSlider" min="20" max="300" step="5" value="100"
+            oninput="applyImageFilter();" class="improve-slider">
+          <span class="improve-lbl">◑</span>
+          <input type="range" id="contrastSlider" min="20" max="400" step="5" value="100"
+            oninput="applyImageFilter();" class="improve-slider">
+          <label class="inv-toggle" title="Invertieren">
+            <input type="checkbox" id="invertCheck" onchange="applyImageFilter()"> INV
+          </label>
+          <button class="mini-btn" onclick="toggleMirror()" id="mirrorBtn" title="Spiegeln">⇄</button>
+          <button class="mini-btn" onclick="resetImage()">✕</button>
+        </div>
+        <!-- Rotation fein -->
+        <div class="adjust-row">
+          <span class="adjust-lbl">↻</span>
+          <input type="range" id="rotSlider" min="-180" max="180" step="0.5" value="0"
+            oninput="imgState.rotation=parseFloat(this.value); document.getElementById('rotVal').textContent=parseFloat(this.value).toFixed(1)+'°'; applyImageTransform();"
+            class="improve-slider">
+          <span class="adjust-val" id="rotVal">0.0°</span>
+          <button class="mini-btn-sm" onclick="imgState.rotation=0; document.getElementById('rotSlider').value=0; document.getElementById('rotVal').textContent='0.0°'; applyImageTransform();">0</button>
+        </div>
+        <!-- Skalierung fein -->
+        <div class="adjust-row">
+          <span class="adjust-lbl">⤢</span>
+          <input type="range" id="scaleSlider" min="0.1" max="5.0" step="0.01" value="1.0"
+            oninput="imgState.scale=parseFloat(this.value); document.getElementById('scaleVal').textContent=parseFloat(this.value).toFixed(2)+'×'; applyImageTransform();"
+            class="improve-slider">
+          <span class="adjust-val" id="scaleVal">1.00×</span>
+          <button class="mini-btn-sm" onclick="imgState.scale=1.0; document.getElementById('scaleSlider').value=1.0; document.getElementById('scaleVal').textContent='1.00×'; applyImageTransform();">1</button>
+        </div>
+        <!-- Deckkraft -->
+        <div class="adjust-row">
+          <span class="adjust-lbl">◎</span>
+          <input type="range" id="opacitySlider" min="10" max="100" step="5" value="75"
+            oninput="document.getElementById('keyImg').style.opacity=this.value/100; document.getElementById('opacityVal').textContent=this.value+'%';"
+            class="improve-slider">
+          <span class="adjust-val" id="opacityVal">75%</span>
+        </div>
+      </div>
+
+      <!-- Dekodier-Panel -->
+      <div id="resultPanel" style="display:none;" class="decode-panel">
+
+        <!-- Fräscode -->
+        <div class="code-row">
+          <span class="code-label">Code:</span>
+          <span class="code-display" id="codeDisplay">–</span>
+        </div>
+
+        <!-- Cursor-Steuerung: 2×2 kompakt -->
+        <div class="decode-controls">
+          <!-- Tiefe -->
+          <div class="ctrl-group">
+            <div class="ctrl-title">Tiefe</div>
+            <div class="ctrl-btns">
+              <button class="ctrl-btn"
+                onpointerdown="startCursorMove('up')" onpointerup="stopCursorMove()" onpointerleave="stopCursorMove()">▲</button>
+              <button class="ctrl-btn"
+                onpointerdown="startCursorMove('down')" onpointerup="stopCursorMove()" onpointerleave="stopCursorMove()">▼</button>
+            </div>
+          </div>
+          <!-- Position -->
+          <div class="ctrl-group">
+            <div class="ctrl-title">Position</div>
+            <div class="ctrl-btns">
+              <button class="ctrl-btn"
+                onpointerdown="startCursorMove('left')" onpointerup="stopCursorMove()" onpointerleave="stopCursorMove()">◀</button>
+              <button class="ctrl-btn"
+                onpointerdown="startCursorMove('right')" onpointerup="stopCursorMove()" onpointerleave="stopCursorMove()">▶</button>
+            </div>
+          </div>
+          <!-- Info -->
+          <div class="ctrl-info" id="decodeNavInfo">–</div>
+        </div>
+
+        <!-- Positions-Übersicht -->
+        <div class="positions-grid" id="positionsGrid"></div>
+
+      </div>
+
+      <!-- Karte laden ohne Bild zu verlieren -->
+      <button class="big-btn secondary-btn" style="margin-top:6px;padding:12px;" onclick="goTo('page2')">Karte laden</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- Eigenes Bestätigungsfenster -->
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal-box">
+    <p id="confirmText">Wirklich löschen?</p>
+    <div class="modal-actions">
+      <button class="modal-cancel" onclick="closeConfirm()">Abbrechen</button>
+      <button class="modal-confirm" id="confirmYesBtn" onclick="confirmYes()">Löschen</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ---------------- Datenverwaltung ----------------
+  const STORAGE_KEY = 'schluesselkarten';
+
+  function loadCards() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch (e) {
+      console.error('Fehler beim Laden:', e);
+      return [];
+    }
+  }
+
+  function saveCards(cards) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cards));
+      return true;
+    } catch (e) {
+      console.error('Fehler beim Speichern:', e);
+      showToast('Speichern fehlgeschlagen');
+      return false;
+    }
+  }
+
+  let currentCard = null;
+  let currentCardIndex = -1;
+  let editingIndex = -1; // -1 = neue Karte, sonst Index der bearbeiteten Karte
+
+  // ---------------- Navigation ----------------
+  function goTo(pageId) {
+    if (pageId !== 'page4') {
+      document.body.classList.remove('fullscreen-mode');
+    }
+
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById(pageId).classList.add('active');
+
+    if (pageId === 'page2') {
+      document.getElementById('searchName').value = '';
+      document.getElementById('searchKarte').value = '';
+      renderCardList();
+    }
+  }
+
+  // ---------------- Toast ----------------
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 1800);
+  }
+
+  // ---------------- Eigener Bestätigungsdialog ----------------
+  let confirmCallback = null;
+
+  function showConfirm(message, onYes, confirmLabel) {
+    document.getElementById('confirmText').textContent = message;
+    document.getElementById('confirmYesBtn').textContent = confirmLabel || 'Löschen';
+    confirmCallback = onYes;
+    document.getElementById('confirmModal').classList.add('show');
+  }
+
+  function closeConfirm() {
+    document.getElementById('confirmModal').classList.remove('show');
+    confirmCallback = null;
+  }
+
+  function confirmYes() {
+    const cb = confirmCallback;
+    closeConfirm();
+    if (cb) cb();
+  }
+
+  // ---------------- Seite 3: Karte hinzufügen / bearbeiten ----------------
+  function clearAddForm() {
+    document.getElementById('inName').value = '';
+    document.getElementById('inKarte').value = '';
+    document.getElementById('inLaenge').value = '';
+    document.getElementById('inBreite').value = '';
+    document.getElementById('inAbstaende').value = '';
+    document.getElementById('inTiefen').value = '';
+    document.getElementById('inCodes').value = '';
+  }
+
+  // "Karte hinzufügen" von der Startseite
+  function openAddForm() {
+    editingIndex = -1;
+    clearAddForm();
+    document.getElementById('addPageTitle').textContent = 'Karte hinzufügen';
+    document.getElementById('saveBtn').textContent = 'Speichern';
+    goTo('page3');
+  }
+
+  // Karte bearbeiten (aus Liste oder Dekodieren-Seite)
+  function openEditForm(idx) {
+    const cards = loadCards();
+    const card = cards[idx];
+    if (!card) return;
+
+    editingIndex = idx;
+
+    document.getElementById('inName').value = card.name;
+    document.getElementById('inKarte').value = card.karte;
+    document.getElementById('inLaenge').value = card.klingenlaenge;
+    document.getElementById('inBreite').value = card.klingenbreite;
+    document.getElementById('inAbstaende').value = card.abstaende;
+    document.getElementById('inTiefen').value = card.tiefen;
+    document.getElementById('inCodes').value = card.codes || '';
+
+    document.getElementById('addPageTitle').textContent = 'Karte bearbeiten';
+    document.getElementById('saveBtn').textContent = 'Aktualisieren';
+
+    goTo('page3');
+  }
+
+  function editFromDecode() {
+    if (currentCardIndex < 0) return;
+    openEditForm(currentCardIndex);
+  }
+
+  function saveCard() {
+    const name = document.getElementById('inName').value.trim();
+    const karte = document.getElementById('inKarte').value.trim();
+    const klingenlaenge = parseFloat(document.getElementById('inLaenge').value);
+    const klingenbreite = parseFloat(document.getElementById('inBreite').value);
+    const abstaende = document.getElementById('inAbstaende').value.trim();
+    const tiefen = document.getElementById('inTiefen').value.trim();
+    const codes = document.getElementById('inCodes').value.trim();
+
+    if (!name || !karte) {
+      showToast('Bitte Name und Karte ausfüllen');
+      return;
+    }
+    if (!klingenlaenge || !klingenbreite) {
+      showToast('Bitte Klingenlänge und -breite angeben');
+      return;
+    }
+    if (!abstaende || !tiefen) {
+      showToast('Bitte Abstände und Tiefen angeben');
+      return;
+    }
+
+    const cardData = {
+      name: name,
+      karte: karte,
+      klingenlaenge: klingenlaenge,
+      klingenbreite: klingenbreite,
+      abstaende: abstaende,
+      tiefen: tiefen,
+      codes: codes
+    };
+
+    const cards = loadCards();
+
+    if (editingIndex >= 0 && editingIndex < cards.length) {
+      // Bestehende Karte aktualisieren
+      cards[editingIndex] = cardData;
+      saveCards(cards);
+      showToast('Karte aktualisiert');
+
+      if (currentCardIndex === editingIndex) {
+        currentCard = cardData;
+      }
+      editingIndex = -1;
+      goTo('page2');
+    } else {
+      // Neue Karte anlegen
+      cards.push(cardData);
+      saveCards(cards);
+      showToast('Karte gespeichert');
+      clearAddForm();
+    }
+  }
+
+  // ---------------- Seite 2: Karte laden ----------------
+  function renderCardList() {
+    const nameFilter = document.getElementById('searchName').value.trim().toLowerCase();
+    const karteFilter = document.getElementById('searchKarte').value.trim().toLowerCase();
+    const cards = loadCards();
+    const listEl = document.getElementById('cardList');
+    listEl.innerHTML = '';
+
+    const filtered = cards
+      .map((c, idx) => ({ card: c, idx: idx }))
+      .filter(item => {
+        const okName = !nameFilter || item.card.name.toLowerCase().includes(nameFilter);
+        const okKarte = !karteFilter || item.card.karte.toLowerCase().includes(karteFilter);
+        return okName && okKarte;
+      });
+
+    if (filtered.length === 0) {
+      listEl.innerHTML = '<div class="empty-msg">Keine Karten gefunden.</div>';
+      return;
+    }
+
+    filtered.forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'card-item';
+
+      const nameDiv = document.createElement('div');
+      nameDiv.className = 'name';
+      nameDiv.textContent = item.card.name;
+
+      const karteDiv = document.createElement('div');
+      karteDiv.className = 'karte';
+      karteDiv.textContent = 'Karte: ' + item.card.karte;
+
+      const actions = document.createElement('div');
+      actions.className = 'card-actions';
+
+      const loadBtn = document.createElement('button');
+      loadBtn.className = 'btn-load';
+      loadBtn.textContent = 'Laden';
+      loadBtn.addEventListener('click', function () {
+        selectCard(item.idx);
+      });
+
+      const editBtn = document.createElement('button');
+      editBtn.className = 'btn-edit';
+      editBtn.textContent = 'Bearbeiten';
+      editBtn.addEventListener('click', function () {
+        openEditForm(item.idx);
+      });
+
+      const deleteBtn = document.createElement('button');
+      deleteBtn.className = 'btn-delete';
+      deleteBtn.textContent = 'Löschen';
+      deleteBtn.addEventListener('click', function () {
+        deleteCardByIndex(item.idx);
+      });
+
+      actions.appendChild(loadBtn);
+      actions.appendChild(editBtn);
+      actions.appendChild(deleteBtn);
+
+      div.appendChild(nameDiv);
+      div.appendChild(karteDiv);
+      div.appendChild(actions);
+
+      listEl.appendChild(div);
+    });
+  }
+
+  function deleteCardByIndex(idx) {
+    const cards = loadCards();
+    const card = cards[idx];
+    if (!card) return;
+
+    showConfirm('Karte "' + card.name + ' / ' + card.karte + '" wirklich löschen?', function () {
+      const freshCards = loadCards();
+      freshCards.splice(idx, 1);
+      saveCards(freshCards);
+
+      if (currentCardIndex === idx) {
+        currentCard = null;
+        currentCardIndex = -1;
+      }
+
+      renderCardList();
+      showToast('Karte gelöscht');
+    });
+  }
+
+  // ---------------- Export / Import ----------------
+  function exportCards() {
+    const cards = loadCards();
+    const json = JSON.stringify(cards, null, 2);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'schluesselkarten_backup.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+
+    setTimeout(function () {
+      URL.revokeObjectURL(url);
+    }, 1000);
+
+    showToast('Export gestartet');
+  }
+
+  function onImportFileSelected(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onerror = function () {
+      showToast('Datei konnte nicht gelesen werden');
+    };
+    reader.onload = function (e) {
+      let imported;
+      try {
+        imported = JSON.parse(e.target.result);
+      } catch (err) {
+        showToast('Ungültige JSON-Datei');
+        return;
+      }
+
+      if (!Array.isArray(imported)) {
+        showToast('Ungültiges Dateiformat');
+        return;
+      }
+
+      showConfirm('Vorhandene Karten überschreiben?', function () {
+        saveCards(imported);
+        currentCard = null;
+        currentCardIndex = -1;
+        renderCardList();
+        showToast('Import erfolgreich');
+      }, 'Überschreiben');
+    };
+    reader.readAsText(file);
+    event.target.value = '';
+  }
+
+  function selectCard(idx) {
+    const cards = loadCards();
+    currentCard = cards[idx];
+    currentCardIndex = idx;
+    goTo('page4');
+    showDecodePageKeepImage();
+  }
+
+  function showDecodePageKeepImage() {
+    const emptyEl   = document.getElementById('decodeEmpty');
+    const contentEl = document.getElementById('decodeContent');
+
+    if (!currentCard) {
+      emptyEl.style.display = 'block';
+      contentEl.style.display = 'none';
+      return;
+    }
+
+    emptyEl.style.display = 'none';
+    contentEl.style.display = 'block';
+    document.getElementById('decodeTitle').textContent = currentCard.name + ' – ' + currentCard.karte;
+
+    // Maske neu zeichnen (neue Karte), Bild + Transform bleiben erhalten
+    drawMask();
+    updateCursor();
+    initResultPanel();
+  }
+
+  // ---------------- Seite 4: Dekodieren ----------------
+  function showDecodePage() {
+    const emptyEl = document.getElementById('decodeEmpty');
+    const contentEl = document.getElementById('decodeContent');
+
+    if (!currentCard) {
+      emptyEl.style.display = 'block';
+      contentEl.style.display = 'none';
+      return;
+    }
+
+    emptyEl.style.display = 'none';
+    contentEl.style.display = 'block';
+    document.getElementById('decodeTitle').textContent = currentCard.name + ' – ' + currentCard.karte;
+
+    resetImage();
+    drawMask();
+    initResultPanel();
+  }
+
+  function drawMask() {
+    if (!currentCard) return;
+
+    const canvas = document.getElementById('maskCanvas');
+    const wrap = document.getElementById('canvasWrap');
+    const fullscreen = document.body.classList.contains('fullscreen-mode');
+
+    const laenge = currentCard.klingenlaenge;
+    const breite = currentCard.klingenbreite;
+
+    let scale, pxWidth, pxHeight;
+
+    if (fullscreen) {
+      // Maske so groß wie möglich auf den Bildschirm einpassen
+      const availW = window.innerWidth;
+      const availH = window.innerHeight;
+      const scaleW = availW / laenge;
+      const scaleH = availH / breite;
+      scale = Math.min(scaleW, scaleH);
+      pxWidth = Math.round(laenge * scale);
+      pxHeight = Math.round(breite * scale);
+    } else {
+      const containerWidth = wrap.parentElement.clientWidth;
+      scale = containerWidth / laenge;
+      pxWidth = Math.round(laenge * scale);
+      pxHeight = Math.round(breite * scale);
+      wrap.style.width = pxWidth + 'px';
+      wrap.style.height = pxHeight + 'px';
+    }
+
+    canvas.width = pxWidth;
+    canvas.height = pxHeight;
+
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, pxWidth, pxHeight);
+
+    // Hintergrund / Außenkontur
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, pxWidth, pxHeight);
+    ctx.strokeStyle = '#888';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(1, 1, pxWidth - 2, pxHeight - 2);
+
+    // Positionslinien (grün) + Positionsnummern oben
+    const positions = computePositions(currentCard.abstaende);
+    ctx.strokeStyle = '#00e676';
+    ctx.lineWidth = 2;
+    positions.forEach((pos, idx) => {
+      const x = pos * scale;
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, pxHeight);
+      ctx.stroke();
+
+      // Positionsnummer oben an der Linie
+      const label = String(idx + 1);
+      const fontSize = Math.max(10, Math.min(18, pxHeight * 0.06));
+      ctx.font = `bold ${fontSize}px monospace`;
+      ctx.fillStyle = '#00e676';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText(label, x, 4);
+    });
+
+    // Tiefenlinien (rot) + Tiefencodes rechts am Rand
+    const depths = parseDepths(currentCard.tiefen);
+    const codes = parseCodes(currentCard.codes || '');
+    const fontSize2 = Math.max(10, Math.min(16, pxHeight * 0.05));
+    ctx.font = `bold ${fontSize2}px monospace`;
+    ctx.textBaseline = 'middle';
+
+    ctx.strokeStyle = '#ff1744';
+    ctx.lineWidth = 2;
+    depths.forEach((d, idx) => {
+      const y = d * scale;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(pxWidth, y);
+      ctx.stroke();
+
+      // Tiefenwert links
+      ctx.fillStyle = 'rgba(0,0,0,0.6)';
+      ctx.textAlign = 'left';
+      const depthLabel = String(d);
+      const tw = ctx.measureText(depthLabel).width + 8;
+      ctx.fillRect(2, y - fontSize2 / 2 - 2, tw, fontSize2 + 4);
+      ctx.fillStyle = '#ff8a80';
+      ctx.fillText(depthLabel, 4, y);
+
+      // Code rechts
+      if (codes[idx] !== undefined && codes[idx] !== '') {
+        const codeLabel = String(codes[idx]);
+        ctx.textAlign = 'right';
+        const cw = ctx.measureText(codeLabel).width + 8;
+        ctx.fillStyle = 'rgba(0,0,0,0.6)';
+        ctx.fillRect(pxWidth - cw - 2, y - fontSize2 / 2 - 2, cw, fontSize2 + 4);
+        ctx.fillStyle = '#ffd600';
+        ctx.fillText(codeLabel, pxWidth - 4, y);
+      }
+    });
+
+    // Gelbe Striche: pro Position den gewählten Tiefencode anzeigen
+    drawDecodeStripes(ctx, positions, depths, codes, scale, pxHeight);
+  }
+
+  function drawDecodeStripes(ctx, positions, depths, codes, scale, pxHeight) {
+    if (!decodeResult || decodeResult.length === 0) return;
+    const stripeW = Math.max(16, pxHeight * 0.08);
+
+    positions.forEach((pos, posIdx) => {
+      const savedCode = decodeResult[posIdx];
+      if (!savedCode) return;
+
+      // Tiefenindex des gespeicherten Codes finden
+      let depthIdx = codes.indexOf(savedCode);
+      // Falls keine Codes hinterlegt: als Zahl-Index interpretieren
+      if (depthIdx < 0) depthIdx = parseInt(savedCode, 10) - 1;
+      if (depthIdx < 0 || depthIdx >= depths.length) return;
+
+      const x = pos * scale;
+      const y = depths[depthIdx] * scale;
+      const isActive = (posIdx === cursorPosIdx);
+
+      ctx.fillStyle = isActive ? '#ffd600' : 'rgba(255,214,0,0.65)';
+      ctx.fillRect(x - stripeW / 2, y - 1, stripeW, 2);
+    });
+  }
+
+  function computePositions(abstaendeStr) {
+    const parts = abstaendeStr.split(';').map(v => parseFloat(v.trim())).filter(v => !isNaN(v));
+    const positions = [];
+    let sum = 0;
+    parts.forEach(val => {
+      sum += val;
+      positions.push(sum);
+    });
+    return positions;
+  }
+
+  function parseDepths(tiefenStr) {
+    return tiefenStr.split(';').map(v => parseFloat(v.trim())).filter(v => !isNaN(v));
+  }
+
+  function parseCodes(codesStr) {
+    if (!codesStr) return [];
+    return codesStr.split(';').map(v => v.trim());
+  }
+
+  // ---------------- Dekodier-Cursor ----------------
+  // Cursor rastet immer auf einem Schnittpunkt (posIdx, depthIdx) ein
+  let cursorPosIdx   = 0;  // aktuelle Position (grüne Linie, 0-basiert)
+  let cursorDepthIdx = 0;  // aktuelle Tiefe (rote Linie, 0-basiert)
+  let decodeResult   = []; // gespeicherter Code pro Position, z.B. ['3','1','3','2']
+
+  let cursorMoveTimer = null;
+
+  function initResultPanel() {
+    if (!currentCard) return;
+    const positions = computePositions(currentCard.abstaende);
+    const depths    = parseDepths(currentCard.tiefen);
+
+    if (positions.length === 0 || depths.length === 0) {
+      document.getElementById('resultPanel').style.display = 'none';
+      return;
+    }
+
+    decodeResult   = positions.map(() => '');
+    cursorPosIdx   = 0;
+    cursorDepthIdx = 0;
+
+    document.getElementById('resultPanel').style.display = 'block';
+
+    // Positions-Übersicht aufbauen
+    const grid = document.getElementById('positionsGrid');
+    grid.innerHTML = '';
+    positions.forEach((_, idx) => {
+      const cell = document.createElement('div');
+      cell.className = 'pos-cell' + (idx === 0 ? ' active-pos' : '');
+      cell.innerHTML =
+        '<div class="pos-num">Pos ' + (idx + 1) + '</div>' +
+        '<div class="pos-code unset" id="posCode' + idx + '">–</div>';
+      cell.addEventListener('click', function () {
+        cursorPosIdx = idx;
+        updateCursor();
+      });
+      grid.appendChild(cell);
+    });
+
+    updateCursor();
+    updateCodeDisplay();
+  }
+
+  function updateCursor() {
+    if (!currentCard) return;
+    const positions = computePositions(currentCard.abstaende);
+    const depths    = parseDepths(currentCard.tiefen);
+    const codes     = parseCodes(currentCard.codes || '');
+
+    if (positions.length === 0 || depths.length === 0) return;
+
+    cursorPosIdx   = Math.max(0, Math.min(cursorPosIdx,   positions.length - 1));
+    cursorDepthIdx = Math.max(0, Math.min(cursorDepthIdx, depths.length - 1));
+
+    // Wenn diese Position bereits einen Code hat, Tiefe daran ausrichten
+    const savedCode = decodeResult[cursorPosIdx];
+    if (savedCode) {
+      const savedDepthIdx = codes.indexOf(savedCode);
+      if (savedDepthIdx >= 0) cursorDepthIdx = savedDepthIdx;
+    }
+
+    // Aktive Position markieren
+    document.querySelectorAll('.pos-cell').forEach((c, i) => {
+      c.classList.toggle('active-pos', i === cursorPosIdx);
+    });
+
+    // Info-Zeile
+    const codeLabel = codes[cursorDepthIdx] || (cursorDepthIdx + 1).toString();
+    const depthVal  = depths[cursorDepthIdx];
+    document.getElementById('decodeNavInfo').textContent =
+      'Pos: ' + (cursorPosIdx + 1) + '  |  Tiefe: ' + depthVal + '  →  Code: ' + codeLabel;
+
+    // Maske neu zeichnen (inkl. gelber Striche)
+    drawMask();
+  }
+
+  function confirmDepth() {
+    if (!currentCard) return;
+    const depths = parseDepths(currentCard.tiefen);
+    const codes  = parseCodes(currentCard.codes || '');
+    const codeLabel = codes[cursorDepthIdx] || (cursorDepthIdx + 1).toString();
+
+    decodeResult[cursorPosIdx] = codeLabel;
+
+    // Zelle aktualisieren
+    const cell = document.getElementById('posCode' + cursorPosIdx);
+    if (cell) {
+      cell.textContent = codeLabel;
+      cell.className = 'pos-code';
+    }
+
+    updateCodeDisplay();
+
+    // Automatisch zur nächsten Position springen
+    const positions = computePositions(currentCard.abstaende);
+    if (cursorPosIdx < positions.length - 1) {
+      cursorPosIdx++;
+      updateCursor();
+    }
+  }
+
+  // Cursor-Bewegung mit Wiederholung bei gedrückter Taste
+  function startCursorMove(dir) {
+    stopCursorMove();
+    moveCursor(dir);
+    cursorMoveTimer = setInterval(function () { moveCursor(dir); }, 200);
+  }
+  function stopCursorMove() {
+    if (cursorMoveTimer) { clearInterval(cursorMoveTimer); cursorMoveTimer = null; }
+  }
+  function moveCursor(dir) {
+    if (!currentCard) return;
+    const positions = computePositions(currentCard.abstaende);
+    const depths    = parseDepths(currentCard.tiefen);
+    const codes     = parseCodes(currentCard.codes || '');
+
+    if (dir === 'left')  cursorPosIdx = Math.max(0, cursorPosIdx - 1);
+    if (dir === 'right') cursorPosIdx = Math.min(positions.length - 1, cursorPosIdx + 1);
+    if (dir === 'up')    cursorDepthIdx = Math.max(0, cursorDepthIdx - 1);
+    if (dir === 'down')  cursorDepthIdx = Math.min(depths.length - 1, cursorDepthIdx + 1);
+
+    if (dir === 'up' || dir === 'down') {
+      // Tiefe manuell geändert → Code setzen und merken
+      const codeLabel = codes[cursorDepthIdx] || (cursorDepthIdx + 1).toString();
+      decodeResult[cursorPosIdx] = codeLabel;
+      const cell = document.getElementById('posCode' + cursorPosIdx);
+      if (cell) { cell.textContent = codeLabel; cell.className = 'pos-code'; }
+      updateCodeDisplay();
+    } else {
+      // Position gewechselt (◀▶)
+      if (!decodeResult[cursorPosIdx]) {
+        // Noch kein Wert: letzten Tiefenwert vorschlagen (aber noch nicht fest setzen)
+        // cursorDepthIdx bleibt vom letzten Stand, Wert wird als Vorschlag angezeigt
+        const codeLabel = codes[cursorDepthIdx] || (cursorDepthIdx + 1).toString();
+        decodeResult[cursorPosIdx] = codeLabel;
+        const cell = document.getElementById('posCode' + cursorPosIdx);
+        if (cell) { cell.textContent = codeLabel; cell.className = 'pos-code'; }
+        updateCodeDisplay();
+      }
+      // Bereits gesetzter Wert: cursorDepthIdx auf diesen Wert ausrichten (in updateCursor)
+    }
+
+    updateCursor();
+  }
+
+  function updateCodeDisplay() {
+    const display = document.getElementById('codeDisplay');
+    const filled  = decodeResult.filter(v => v !== '');
+    if (filled.length === 0) {
+      display.textContent = '–';
+      display.className = 'code-display empty';
+    } else {
+      display.textContent = decodeResult.map(v => v || '?').join('-');
+      display.className = 'code-display';
+    }
+  }
+
+  function copyCode() {
+    const filled = decodeResult.filter(v => v !== '');
+    if (filled.length === 0) { showToast('Kein Code zum Kopieren'); return; }
+    const code = decodeResult.map(v => v || '?').join('-');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(() => showToast('Kopiert: ' + code));
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = code;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Kopiert: ' + code);
+    }
+  }
+
+  function resetDecodeResult() {
+    if (!currentCard) return;
+    decodeResult = decodeResult.map(() => '');
+    cursorPosIdx = 0; cursorDepthIdx = 0;
+    document.querySelectorAll('.pos-code').forEach(c => {
+      c.textContent = '–'; c.className = 'pos-code unset';
+    });
+    updateCursor();
+    updateCodeDisplay();
+  }
+
+  // ---------------- Bild laden & bearbeiten ----------------
+  let imgState = { x: 0, y: 0, scale: 1.0, rotation: 0, mirror: false };
+  let dragging = false;
+  let lastX = 0, lastY = 0;
+
+  // Zwei-Finger-Geste
+  let pinching = false;
+  let pinchStartDist = 0, pinchStartAngle = 0;
+  let pinchStartScale = 1, pinchStartRotation = 0;
+
+  function onImageSelected(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) { showToast('Bitte ein Bild auswählen'); return; }
+    const reader = new FileReader();
+    reader.onerror = function () { showToast('Bild konnte nicht geladen werden'); };
+    reader.onload = function (e) {
+      const img = document.getElementById('keyImg');
+      img.onload = function () {
+        img.style.display = 'block';
+        document.getElementById('loadImgBtn').style.display = 'none';
+        document.getElementById('imgControls').style.display = 'block';
+
+        const canvas = document.getElementById('maskCanvas');
+        let fitScale = 1.0;
+        if (img.naturalWidth > 0 && canvas.width > 0) {
+          fitScale = canvas.width / img.naturalWidth;
+        }
+        fitScale = Math.min(Math.max(fitScale, 0.1), 5.0);
+        imgState = { x: 0, y: 0, scale: fitScale, rotation: 0 };
+        applyImageTransform();
+        applyImageFilter();
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+    event.target.value = '';
+  }
+
+  function updateImageTransform() {
+    applyImageTransform();
+  }
+
+  function applyImageTransform() {
+    const img = document.getElementById('keyImg');
+    const scaleY = imgState.mirror ? -imgState.scale : imgState.scale;
+    img.style.transform =
+      'translate(-50%, -50%) translate(' + imgState.x + 'px, ' + imgState.y + 'px) ' +
+      'rotate(' + imgState.rotation + 'deg) scale(' + imgState.scale + ', ' + scaleY + ')';
+  }
+
+  function toggleMirror() {
+    imgState.mirror = !imgState.mirror;
+    const btn = document.getElementById('mirrorBtn');
+    if (btn) btn.style.background = imgState.mirror ? '#1565c0' : '#b71c1c';
+    applyImageTransform();
+  }
+
+  function applyImageFilter() {
+    const img = document.getElementById('keyImg');
+    const brightness = document.getElementById('brightnessSlider') ? document.getElementById('brightnessSlider').value : 100;
+    const contrast   = document.getElementById('contrastSlider')   ? document.getElementById('contrastSlider').value   : 100;
+    const invert     = document.getElementById('invertCheck')      ? (document.getElementById('invertCheck').checked ? 1 : 0) : 0;
+    img.style.filter = 'brightness(' + brightness + '%) contrast(' + contrast + '%) invert(' + invert + ')';
+  }
+
+  function resetImage() {
+    const img = document.getElementById('keyImg');
+    img.style.display = 'none';
+    img.removeAttribute('src');
+    img.style.filter = '';
+    img.style.opacity = '0.75';
+    document.getElementById('loadImgBtn').style.display = 'block';
+    document.getElementById('imgControls').style.display = 'none';
+    imgState = { x: 0, y: 0, scale: 1.0, rotation: 0, mirror: false };
+    const btn = document.getElementById('mirrorBtn');
+    if (btn) btn.style.background = '#b71c1c';
+    if (document.getElementById('brightnessSlider')) document.getElementById('brightnessSlider').value = 100;
+    if (document.getElementById('contrastSlider'))   document.getElementById('contrastSlider').value   = 100;
+    if (document.getElementById('invertCheck'))      document.getElementById('invertCheck').checked    = false;
+    if (document.getElementById('rotSlider'))        document.getElementById('rotSlider').value        = 0;
+    if (document.getElementById('rotVal'))           document.getElementById('rotVal').textContent     = '0.0°';
+    if (document.getElementById('scaleSlider'))      document.getElementById('scaleSlider').value      = 1.0;
+    if (document.getElementById('scaleVal'))         document.getElementById('scaleVal').textContent   = '1.00×';
+    if (document.getElementById('opacitySlider'))    document.getElementById('opacitySlider').value    = 75;
+    if (document.getElementById('opacityVal'))       document.getElementById('opacityVal').textContent = '75%';
+    drawMask();
+  }
+
+  // ---- Drag / Pinch ----
+  function getEventPos(e) {
+    if (e.touches && e.touches.length > 0) return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    return { x: e.clientX, y: e.clientY };
+  }
+  function getTouchDistance(t) {
+    const dx = t[0].clientX - t[1].clientX, dy = t[0].clientY - t[1].clientY;
+    return Math.sqrt(dx*dx + dy*dy);
+  }
+  function getTouchAngle(t) {
+    return Math.atan2(t[1].clientY - t[0].clientY, t[1].clientX - t[0].clientX) * 180 / Math.PI;
+  }
+
+  function dragStart(e) {
+    const img = document.getElementById('keyImg');
+    if (img.style.display === 'none') return;
+
+    if (e.touches && e.touches.length === 2) {
+      pinching = true; dragging = false;
+      pinchStartDist     = getTouchDistance(e.touches);
+      pinchStartAngle    = getTouchAngle(e.touches);
+      pinchStartScale    = imgState.scale;
+      pinchStartRotation = imgState.rotation;
+      e.preventDefault(); return;
+    }
+
+    pinching = false; dragging = true;
+    const pos = getEventPos(e);
+    lastX = pos.x; lastY = pos.y;
+    e.preventDefault();
+  }
+
+  let rafPending = false;
+
+  function dragMove(e) {
+    if (pinching && e.touches && e.touches.length === 2) {
+      const dist  = getTouchDistance(e.touches);
+      const angle = getTouchAngle(e.touches);
+      const ns = Math.min(Math.max(pinchStartScale * (dist / pinchStartDist), 0.1), 5.0);
+      const nr = ((pinchStartRotation + (angle - pinchStartAngle)) % 360 + 360) % 360;
+      imgState.scale    = ns;
+      imgState.rotation = nr;
+      // Regler synchron halten
+      const rotDisplay = nr > 180 ? nr - 360 : nr;
+      if (document.getElementById('rotSlider'))   { document.getElementById('rotSlider').value = rotDisplay.toFixed(1); document.getElementById('rotVal').textContent = rotDisplay.toFixed(1) + '°'; }
+      if (document.getElementById('scaleSlider')) { document.getElementById('scaleSlider').value = ns.toFixed(2); document.getElementById('scaleVal').textContent = ns.toFixed(2) + '×'; }
+      if (!rafPending) {
+        rafPending = true;
+        requestAnimationFrame(function () {
+          applyImageTransform();
+          rafPending = false;
+        });
+      }
+      e.preventDefault(); return;
+    }
+    if (!dragging) return;
+    const pos = getEventPos(e);
+    imgState.x += pos.x - lastX;
+    imgState.y += pos.y - lastY;
+    lastX = pos.x; lastY = pos.y;
+    if (!rafPending) {
+      rafPending = true;
+      requestAnimationFrame(function () {
+        applyImageTransform();
+        rafPending = false;
+      });
+    }
+    e.preventDefault();
+  }
+
+  function dragEnd(e) {
+    if (pinching) {
+      pinching = false;
+      if (e && e.touches && e.touches.length === 1) {
+        const pos = getEventPos(e); lastX = pos.x; lastY = pos.y; dragging = true;
+      } else { dragging = false; }
+      return;
+    }
+    dragging = false;
+  }
+
+  // ---- Navigationspad: Bild verschieben ----
+  let nudgeTimer = null;
+  let nudgeDx = 0, nudgeDy = 0;
+
+  function startNudge(dx, dy) {
+    stopNudge();
+    nudgeDx = dx; nudgeDy = dy;
+    doNudge();
+    nudgeTimer = setInterval(doNudge, 60);
+  }
+  function doNudge() {
+    imgState.x += nudgeDx;
+    imgState.y += nudgeDy;
+    applyImageTransform();
+  }
+  function stopNudge() {
+    if (nudgeTimer) { clearInterval(nudgeTimer); nudgeTimer = null; }
+  }
+  function resetPosition() {
+    imgState.x = 0; imgState.y = 0;
+    applyImageTransform();
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    const wrap = document.getElementById('canvasWrap');
+    wrap.addEventListener('mousedown', dragStart);
+    wrap.addEventListener('mousemove', dragMove);
+    wrap.addEventListener('mouseup', dragEnd);
+    wrap.addEventListener('mouseleave', dragEnd);
+
+    wrap.addEventListener('touchstart', dragStart, { passive: false });
+    wrap.addEventListener('touchmove', dragMove, { passive: false });
+    wrap.addEventListener('touchend', dragEnd);
+    wrap.addEventListener('touchcancel', dragEnd);
+
+    window.addEventListener('resize', function () {
+      if (currentCard) { drawMask(); updateCursor(); }
+    });
+  });
+
+  // ---------------- Karte löschen (von Dekodieren-Seite) ----------------
+  function deleteCurrentCard() {
+    if (currentCardIndex < 0 || !currentCard) return;
+
+    showConfirm('Karte "' + currentCard.name + ' / ' + currentCard.karte + '" wirklich löschen?', function () {
+      const cards = loadCards();
+      cards.splice(currentCardIndex, 1);
+      saveCards(cards);
+      currentCard = null;
+      currentCardIndex = -1;
+      showToast('Karte gelöscht');
+      goTo('page2');
+    });
+  }
+
+  // ---------------- PWA: Service Worker registrieren ----------------
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('service-worker.js').catch(function (err) {
+        console.error('Service Worker Registrierung fehlgeschlagen:', err);
+      });
+    });
+  }
+</script>
+
+</body>
+</html>
